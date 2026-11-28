@@ -1,0 +1,13 @@
+{
+  "tested": "2026-11-26",
+  "sample": "14 verified card tiles (small sample: use as a guide, not a guarantee)",
+  "models": [
+    { "name": "qwen3.5:4b",       "gb": 3.4, "names": 11, "hp": 9, "attacks": 20, "sec": 3.3 },
+    { "name": "gemma4:e2b",       "gb": 2.0, "names": 11, "hp": 8, "attacks": 15, "sec": 2.3 },
+    { "name": "qwen3-vl:4b",      "gb": 3.3, "names": 11, "hp": 9, "attacks": 19, "sec": 4.9 },
+    { "name": "minicpm-v",        "gb": 5.5, "names": 11, "hp": 7, "attacks": null, "sec": 5.5 },
+    { "name": "gemma4:e4b",       "gb": 4.5, "names": 10, "hp": 8, "attacks": 19, "sec": 2.7 },
+    { "name": "qwen2.5vl:7b",     "gb": 6.0, "names": 10, "hp": 8, "attacks": 19, "sec": 8.5 },
+    { "name": "qwen3-vl:8b",      "gb": 6.1, "names": 9,  "hp": 9, "attacks": 21, "sec": 7.5 }
+  ]
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="CardScan"><title>CardScan</title></head>
+<body><div id="app"></div>
+<script>
+// Never leave a blank screen: if the app crashes, offer a reload that also drops the cached copy
+function showCrash() {
+  if (document.getElementById('crash')) return
+  const d = document.createElement('div'); d.id = 'crash'
+  d.style.cssText = 'font-family:system-ui;padding:24px;text-align:center'
+  d.innerHTML = '<h2>Something went wrong</h2><button style="font-size:1.1rem;padding:12px 20px">Reload app</button>'
+  d.querySelector('button').onclick = async () => {
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister() } catch {}
+    try { for (const k of await caches.keys()) await caches.delete(k) } catch {}
+    location.reload()
+  }
+  document.body.appendChild(d)
+}
+addEventListener('error', () => setTimeout(() => { if (!document.querySelector('#app *')) showCrash() }, 300))
+addEventListener('unhandledrejection', () => setTimeout(() => { if (!document.querySelector('#app *')) showCrash() }, 300))
+</script><script type="module" src="/src/main.js"></script></body></html>

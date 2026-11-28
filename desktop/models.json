@@ -1,0 +1,11 @@
+{
+  "updated": "2026-11-26",
+  "note": "accuracy = names right of 14 verified tiles (small sample); vramGb = approx Q4 weights + context",
+  "models": [
+    { "name": "qwen3.5:4b",   "vramGb": 4.5, "names": 11, "secPerCard": 3.3 },
+    { "name": "qwen3-vl:4b",  "vramGb": 4.5, "names": 11, "secPerCard": 4.9 },
+    { "name": "minicpm-v:latest", "vramGb": 6.0, "names": 11, "secPerCard": 5.5 },
+    { "name": "qwen2.5vl:7b","vramGb": 6.5, "names": 10, "secPerCard": 8.5 },
+    { "name": "qwen3-vl:8b", "vramGb": 6.5, "names": 9,  "secPerCard": 7.5 }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Desktop build
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Web build
+        working-directory: web
+        run: npm install && npm run build
+      - name: API deps (with embedded Postgres)
+        working-directory: api
+        run: npm ci
+      - name: Embed service deps
+        working-directory: embed
+        run: npm install --omit=dev
+      - name: Models
+        working-directory: desktop
+        run: node fetch-models.mjs
+      - name: Prebuilt card index and reference vectors (release asset)
+        working-directory: desktop
+        shell: bash
+        run: |
+          mkdir -p seed
+          curl -L --fail -o seed.tar.gz "https://github.com/${{ github.repository }}/releases/download/seed-data/seed.tar.gz"
+          tar -xzf seed.tar.gz -C seed
+      - name: Installer
+        working-directory: desktop
+        run: npm install && npx electron-builder --win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CardScan-windows
+          path: desktop/dist/*.exe

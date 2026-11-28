@@ -1,0 +1,58 @@
+{
+  "name": "cardscan-desktop",
+  "version": "0.1.0",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "app.cardscan.desktop",
+    "productName": "CardScan",
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup.html",
+      "hw.mjs",
+      "models.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../embed/models",
+        "to": "models"
+      },
+      {
+        "from": "seed",
+        "to": "seed"
+      },
+      {
+        "from": "../embed",
+        "to": "embed-server",
+        "filter": [
+          "**/*",
+          "!models/**"
+        ]
+      },
+      {
+        "from": "../api",
+        "to": "app-server",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../web/dist",
+        "to": "web-dist"
+      },
+      {
+        "from": "../db/schema.sql",
+        "to": "app-server/schema.sql"
+      }
+    ]
+  }
+}

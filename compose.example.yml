@@ -1,0 +1,40 @@
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://cards:CHANGE_ME@db:5432/cards
+      OLLAMA_URL: http://ollama.example.com:11434
+      OLLAMA_MODEL: qwen3-vl:8b
+      PORT: "8080"
+      EMBED_URL: http://embed:8080
+    expose: ["8080"]
+    x-nanoclaw-egress:
+      - api.pokemontcg.io
+      - api.tcgdex.net
+      - images.pokemontcg.io
+      - assets.tcgdex.net
+      - images.scrydex.com
+      - "ollama.example.com:11434"
+    depends_on: [db, embed]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+  embed:
+    build: ./embed
+    expose: ["8080"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1024M }
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cards
+      POSTGRES_PASSWORD: CHANGE_ME
+      POSTGRES_DB: cards
+    volumes: [pgdata:/var/lib/postgresql/data]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 384M }
+volumes:
+  pgdata:

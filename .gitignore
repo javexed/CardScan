@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+embed/models/
+.env
+compose.yml
+compose.live.yml
+desktop/seed/

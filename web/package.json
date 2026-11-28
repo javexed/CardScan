@@ -1,0 +1,19 @@
+{
+ "name": "cardapp-web",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "dev": "vite",
+  "build": "vite build",
+  "check:i18n": "node scripts/check-i18n.mjs"
+ },
+ "dependencies": {
+  "vue": "^3.5.0",
+  "heic2any": "^0.0.4"
+ },
+ "devDependencies": {
+  "vite": "^6.0.0",
+  "@vitejs/plugin-vue": "^5.2.0",
+  "vite-plugin-pwa": "^0.21.0"
+ }
+}

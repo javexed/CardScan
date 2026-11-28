@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>CardScan setup</title>
+<style>body{font:15px system-ui;max-width:640px;margin:40px auto;padding:0 20px;color:#222}h1{margin-bottom:4px}.card{border:1px solid #ddd;border-radius:10px;padding:14px;margin:14px 0}.w{background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;margin:6px 0}button{font:inherit;padding:8px 16px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer}button:disabled{background:#9ab}progress{width:100%}select{font:inherit;padding:6px;width:100%}small{color:#667}</style>
+<h1>CardScan</h1><small>First-time setup</small>
+<div class="card" id="hw">Checking your computer…</div>
+<div class="card" id="ol" hidden></div>
+<div class="card" id="md" hidden></div>
+<button id="go" disabled>Start CardScan</button>
+<script>
+const $ = (id) => document.getElementById(id); let state = {}, model = null
+const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+async function refresh() {
+  state = await cardscanSetup.check()
+  const g = state.gpu
+  $('hw').innerHTML = `<b>Your computer</b><br>${esc(g.name)}${g.vramTotalGb ? ` · ${g.vramTotalGb.toFixed(1)} GB graphics memory` : ''} · ${state.sys.ramGb.toFixed(0)} GB RAM` + state.warnings.filter(w => !/Ollama|not downloaded/.test(w)).map(w => `<div class="w">⚠ ${esc(w)}</div>`).join('')
+  const up = state.ollamaUp
+  $('ol').hidden = false
+  $('ol').innerHTML = up ? '<b>Ollama</b> ✓ found (the program that runs the AI reader)' : `<b>Ollama</b> is not installed or not running.<br><small>CardScan needs it to read cards. It is free.</small><br><br><button id="inst">Download Ollama</button> <button id="re">I installed it – check again</button>`
+  if (!up) { $('inst').onclick = () => cardscanSetup.openOllama(); $('re').onclick = refresh; $('md').hidden = true; $('go').disabled = true; return }
+  $('md').hidden = false
+  const opts = state.catalog.map(m => `<option value="${esc(m.name)}">${esc(m.name)} — ${Math.round(100 * m.names / 14)}% names right, ~${m.secPerCard}s/card, needs ~${m.vramGb} GB${state.installed.includes(m.name) ? ' (downloaded)' : ''}</option>`).join('')
+  $('md').innerHTML = `<b>AI model</b><br><small>Recommended for your computer: ${esc(state.recommendation.best.name)}. Accuracy figures come from a small test and will be updated.</small><br><br><select id="sel">${opts}</select><br><br><span id="st"></span><progress id="pg" max="100" value="0" hidden></progress>`
+  model = state.recommendation.best.name; $('sel').value = model; $('sel').onchange = () => { model = $('sel').value; ready() }; ready()
+}
+function ready() { const have = state.installed.includes(model); $('go').disabled = false; $('go').textContent = have ? 'Start CardScan' : `Download ${model} and start`; $('st').textContent = have ? 'Already downloaded.' : 'Will be downloaded (a few GB).' }
+$('go').onclick = async () => {
+  $('go').disabled = true
+  if (!state.installed.includes(model)) {
+    $('pg').hidden = false
+    cardscanSetup.onProgress((p) => { $('pg').value = p.pct; $('st').textContent = p.error ? 'Failed: ' + p.error : `${p.status} ${p.pct}%` })
+    const r = await cardscanSetup.pull(model); if (r.error) { $('go').disabled = false; return }
+  }
+  $('st').textContent = 'Starting…'; await cardscanSetup.launch(model)
+}
+refresh()
+</script>

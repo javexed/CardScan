@@ -1906,7 +1906,7 @@ app.get('/api/health', async () => ({ ok: true }))
 const NO_CACHE = /(^|\/)(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest|workbox-[^/]*\.js)$/
 app.register(fastifyStatic, {
   root: process.env.WEB_DIR || path.join(here, '../public'), wildcard: false,
-  setHeaders: (res, p) => { if (NO_CACHE.test(p)) res.setHeader('Cache-Control', 'no-cache') },
+  setHeaders: (res, p) => { if (NO_CACHE.test(p)) res.header('Cache-Control', 'no-cache') },
 })
 app.setNotFoundHandler((_, reply) => reply.header('Cache-Control', 'no-cache').sendFile('index.html'))
 

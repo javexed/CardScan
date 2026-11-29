@@ -7,15 +7,23 @@
 <button id="go" disabled>Start CardScan</button>
 <script>
 const $ = (id) => document.getElementById(id); let state = {}, model = null
-const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 async function refresh() {
   state = await cardscanSetup.check()
   const g = state.gpu
   $('hw').innerHTML = `<b>Your computer</b><br>${esc(g.name)}${g.vramTotalGb ? ` · ${g.vramTotalGb.toFixed(1)} GB graphics memory` : ''} · ${state.sys.ramGb.toFixed(0)} GB RAM` + state.warnings.filter(w => !/Ollama|not downloaded/.test(w)).map(w => `<div class="w">⚠ ${esc(w)}</div>`).join('')
   const up = state.ollamaUp
   $('ol').hidden = false
-  $('ol').innerHTML = up ? '<b>Ollama</b> ✓ found (the program that runs the AI reader)' : `<b>Ollama</b> is not installed or not running.<br><small>CardScan needs it to read cards. It is free.</small><br><br><button id="inst">Download Ollama</button> <button id="re">I installed it – check again</button>`
-  if (!up) { $('inst').onclick = () => cardscanSetup.openOllama(); $('re').onclick = refresh; $('md').hidden = true; $('go').disabled = true; return }
+  $('ol').innerHTML = up ? '<b>Ollama</b> ✓ found (the program that runs the AI reader)' : `<b>Ollama</b> is not installed or not running.<br><small>CardScan needs it to read cards. It is free.</small><br><br><button id="auto">Install Ollama for me</button> <progress id="ip" max="100" value="0" hidden></progress> <span id="is"></span><br><br><small>Or <a href="#" id="inst">download it yourself</a>, then <a href="#" id="re">check again</a>.</small>`
+  if (!up) {
+    $('inst').onclick = (e) => { e.preventDefault(); cardscanSetup.openOllama() }; $('re').onclick = (e) => { e.preventDefault(); refresh() }
+    $('auto').onclick = async () => {
+      $('auto').disabled = true; $('ip').hidden = false
+      cardscanSetup.onInstallProgress((p) => { $('ip').value = p.pct; $('is').textContent = p.status === 'error' ? '' : p.status })
+      const r = await cardscanSetup.installOllama()
+      if (r.error) { $('auto').disabled = false; $('ip').hidden = true; $('is').textContent = r.error; return }
+      refresh()
+    }; $('md').hidden = true; $('go').disabled = true; return }
   $('md').hidden = false
   const opts = state.catalog.map(m => `<option value="${esc(m.name)}">${esc(m.name)} — ${Math.round(100 * m.names / 14)}% names right, ~${m.secPerCard}s/card, needs ~${m.vramGb} GB${state.installed.includes(m.name) ? ' (downloaded)' : ''}</option>`).join('')
   $('md').innerHTML = `<b>AI model</b><br><small>Recommended for your computer: ${esc(state.recommendation.best.name)}. Accuracy figures come from a small test and will be updated.</small><br><br><select id="sel">${opts}</select><br><br><span id="st"></span><progress id="pg" max="100" value="0" hidden></progress>`

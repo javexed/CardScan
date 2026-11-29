@@ -48,6 +48,27 @@ ipcMain.handle('setup:check', async () => {
   return { ...r, ollamaUp: await ollamaUp(), catalog }
 })
 ipcMain.handle('setup:open-ollama', () => shell.openExternal('https://ollama.com/download'))
+// One-click Ollama install (Windows): download the official installer and run it silently.
+// Falls back to the download page on other systems or on any failure.
+ipcMain.handle('setup:install-ollama', async (e) => {
+  const send = (status, pct = 0) => e.sender.send('setup:install-progress', { status, pct })
+  if (process.platform !== 'win32') { shell.openExternal('https://ollama.com/download'); return { error: 'Automatic install is Windows-only: opened the download page instead.' } }
+  try {
+    const dest = path.join(app.getPath('temp'), 'OllamaSetup.exe')
+    const r = await fetch('https://ollama.com/download/OllamaSetup.exe')
+    if (!r.ok) throw new Error('Download failed (HTTP ' + r.status + ')')
+    const total = Number(r.headers.get('content-length')) || 0; let got = 0
+    const out = fs.createWriteStream(dest)
+    for await (const chunk of r.body) { got += chunk.length; if (!out.write(chunk)) await new Promise(ok => out.once('drain', ok)); send('Downloading Ollama', total ? Math.round(100 * got / total) : 0) }
+    await new Promise((ok, bad) => out.end(err => err ? bad(err) : ok()))
+    send('Installing Ollama (this can take a minute)', 100)
+    const code = await new Promise((ok, bad) => { const p = require('child_process').spawn(dest, ['/SILENT', '/NORESTART'], { stdio: 'ignore' }); p.on('error', bad); p.on('exit', ok) })
+    if (code !== 0) throw new Error('The Ollama installer exited with code ' + code)
+    send('Waiting for Ollama to start', 100)
+    for (let i = 0; i < 60; i++) { if (await ollamaUp()) { fs.rm(dest, { force: true }, () => {}); return { ok: true } } await new Promise(ok => setTimeout(ok, 1000)) }
+    throw new Error('Ollama installed but did not start. Open it from the Start menu, then press check again.')
+  } catch (err) { send('error'); return { error: err.message } }
+})
 ipcMain.handle('setup:pull', async (e, model) => {
   const send = (p) => e.sender.send('setup:progress', p)
   try {

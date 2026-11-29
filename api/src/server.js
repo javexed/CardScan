@@ -1,5 +1,6 @@
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
+import rateLimit from '@fastify/rate-limit'
 import { openDb } from './db.js'
 import sharp from 'sharp'
 import { readFileSync, existsSync } from 'node:fs'
@@ -16,6 +17,9 @@ const ollamaUrl = () => (settings.ollama_url || ENV_OLLAMA_URL || '').replace(/\
 const ollamaModel = () => settings.ollama_model || ENV_OLLAMA_MODEL
 const pool = await openDb({ databaseUrl: DATABASE_URL, dataDir: process.env.DATA_DIR })
 const app = Fastify({ logger: true, bodyLimit: 25 * 1024 * 1024 })
+// Generous per-client cap (bulk uploads and the many asset requests of one page load stay well under it);
+// the admin token is checked separately and gets a much tighter limit below.
+await app.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX) || 600, timeWindow: '1 minute' })
 // qwen3-vl can put its answer in message.thinking and leave content empty
 const mc = (j) => j.message?.content || j.message?.thinking || ''
 const TCG = 'https://api.pokemontcg.io/v2/cards'
@@ -1924,9 +1928,11 @@ async function probeOllama(url) {
   if (!r.ok) throw new Error('Ollama answered HTTP ' + r.status)
   return ((await r.json()).models ?? []).map(m => m.name)
 }
-app.get('/api/admin/ollama', async (req, reply) => {
+if (!ADMIN_TOKEN) app.log.warn('ADMIN_TOKEN is not set: the admin routes (Ollama address, models) are open to anyone who can reach this app')
+app.get('/api/admin/ollama', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
   if (!needAdmin(req, reply)) return
-  return { url: ollamaUrl(), model: ollamaModel(), fromSettings: !!settings.ollama_url, tokenRequired: !!ADMIN_TOKEN }
+  return { url: ollamaUrl(), model: ollamaModel(), fromSettings: !!settings.ollama_url, tokenRequired: !!ADMIN_TOKEN,
+    warning: ADMIN_TOKEN ? null : 'No ADMIN_TOKEN is set: anyone who can reach this app can change the Ollama address, which makes the server send requests to it. Set ADMIN_TOKEN unless only you can reach this app.' }
 })
 app.post('/api/admin/ollama/test', async (req, reply) => {
   if (!needAdmin(req, reply)) return

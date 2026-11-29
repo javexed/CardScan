@@ -9,6 +9,7 @@ const emit = defineEmits(['close'])
 const url = ref(''), model = ref(''), models = ref([]), msg = ref(''), ok = ref(null), busy = ref(false), fromSettings = ref(false), needToken = ref(false)
 const endpoints = ref([]), epName = ref(''), pullName = ref(''), pull = ref(null)
 let timer = null
+const warning = ref('')
 const token = ref(localStorage.getItem('adminToken') || '')
 async function call(path, opts = {}) {
   const r = await apiFetch(path, { ...opts, headers: { ...(opts.body ? { 'content-type': 'application/json' } : {}), ...(token.value ? { 'x-admin-token': token.value } : {}) } })
@@ -18,7 +19,7 @@ async function call(path, opts = {}) {
   return d
 }
 async function load() {
-  try { const d = await call('/api/admin/ollama'); url.value = d.url; model.value = d.model; fromSettings.value = d.fromSettings; needToken.value = false; msg.value = '' }
+  try { const d = await call('/api/admin/ollama'); url.value = d.url; model.value = d.model; fromSettings.value = d.fromSettings; warning.value = d.warning || ''; needToken.value = false; msg.value = '' }
   catch (e) { msg.value = e.message; ok.value = false }
 }
 function saveToken() { localStorage.setItem('adminToken', token.value); load() }
@@ -70,6 +71,7 @@ onUnmounted(() => clearInterval(timer))
     <h3>{{ t('admin.language') }}</h3>
     <label>{{ t('admin.language_label') }} <select v-model="locale"><option v-for="l in LANGS" :key="l.code" :value="l.code">{{ l.label }}</option></select></label>
     <div v-if="needToken" class="row"><input v-model="token" type="password" :placeholder="t('admin.token_ph')" autocomplete="off"><button @click="saveToken">{{ t('admin.unlock') }}</button></div>
+    <p v-if="warning" class="warn" role="alert">⚠ {{ warning }}</p>
     <h3>{{ t('admin.vision') }}</h3>
     <div v-if="endpoints.length" class="row"><span v-for="e in endpoints" :key="e.url" class="chip"><button class="ghost" @click="pick(e)">{{ e.name }}</button><button class="ghost" :aria-label="t('admin.remove_aria', { name: e.name })" @click="delEp(e)">✕</button></span></div>
     <label>{{ t('admin.address') }} <input v-model="url" placeholder="http://host:11434" inputmode="url" autocapitalize="off" autocorrect="off"></label>

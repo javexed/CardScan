@@ -1,8 +1,17 @@
 # CardScan
 
-A Pokémon card scanner PWA. Photograph a binder page; a vision model (Ollama) plus image embeddings identify each card; review, then add to your collection.
+Simple app to manage your Pokémon collection and check what your cards are worth. Quick start: download the app, install it, then scan or upload photos of your collection and it'll do its best to work out what you've got.
 
-Stack: Vue 3 + Vite PWA, Fastify API, PostgreSQL, an embedding service, Ollama for vision.
+## Quick start (Windows)
+
+1. **Grab the installer** from the [latest release](../../releases/latest) (`CardScan Setup ... .exe`). No release yet? Take the newest "Desktop build" run in the [Actions tab](../../actions/workflows/desktop.yml) and download the `CardScan-windows` file (GitHub wants you signed in for that).
+2. **Run it.** It isn't code-signed yet, so Windows may grumble. Click **More info → Run anyway**.
+3. **Open CardScan.** The first screen looks for Ollama (the AI that reads your cards). No Ollama? Click **Install Ollama for me**. Then it picks a model that suits your PC and downloads it (a few GB, once).
+4. **Scan or upload a photo** of a binder page. Check what it found, fix anything it got wrong, and add the cards to your collection.
+
+Everything stays on your PC. A graphics card with 6 GB or more makes scanning much quicker. Without one it still works, just slowly, so grab a snack.
+
+**A bit more:** it's a Vue 3 PWA with a Fastify API, Postgres, an embedding service and Ollama for the vision part. It also runs on a server with Docker (see Run below), which is how the iPad version works.
 
 ## Docs
 - [Using CardScan](docs/usage.md)
